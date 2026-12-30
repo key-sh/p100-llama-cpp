@@ -1,8 +1,8 @@
 # MIGRATION.md — llama.cpp 官方新版补丁迁移手册（key-sh fork 专用）
 
-> 版本：v1.0（2026-10-21，基于 HANDOFF v8.6 时代，旧基座=上游 b10660 + qr0n fork）
+> 版本：v1.1（2026-11-05 增补 §9 首条消息模板；初版 v1.0 2026-10-21，2026-10-21，基于 HANDOFF v8.6 时代，旧基座=上游 b10660 + qr0n fork）
 > 用途：升级到 llama.cpp 官方最新版时，把本 fork 全部补丁/源码编辑迁移过去。
-> 用法：新开窗口，把本手册全文 + 最新 HANDOFF.md 贴入，按 §1→§7 顺序执行。
+> 用法：新开窗口，把本手册全文 + 最新 HANDOFF.md 贴入，按 §1→§7 顺序执行；新窗口首条消息模板见 §9。
 > 说明：本文档中 ``` 均为 markdown 代码围栏（反引号×3）的替身，写入编辑器时全局替换回反引号围栏。
 
 ## 0. 总则（动手前必读）
@@ -153,4 +153,10 @@ powershell -File tools\golden.ps1 -Tag MIG
 git -C D:\p100-llama-cpp add -A
 git -C D:\p100-llama-cpp commit -m "mig-N: ..."
 git -C D:\p100-llama-cpp push myfork p100-gp100-fp32
+```
+
+## 9. 附：新窗口首条消息模板（2026-11-05 增补；模板随手册入库，开窗时从本节复制）
+用法：升级日新开聊天窗口，上传 HANDOFF.md / MIGRATION.md / README.zh-CN.md 三件，把下面模板填入版本号与克隆路径后作为首条消息发送。模板不写死 HANDOFF 版本号，以文件内最新增补段为准。
+```
+这是 llama.cpp P100 fork 的上游升级迁移窗口。附件三份：HANDOFF.md（权威，以文件内最新增补段为准）/ MIGRATION.md（操作规程）/ README.zh-CN.md（技术专节；英文版可 git show HEAD:README.md 读取）。目标：把官方新版 v〈版本号〉（已克隆于〈路径〉）改造为 P100 提速版。请按序：①0.2 协议通读 HANDOFF → ②执行 MIGRATION §1.1 自举盘点，把权威资产清单贴给我确认 → ③§2 冲突面预测 + Pascal 兼容审查 → ④等我确认后才开始批 0。全程遵守：每批一 commit + key-sh 锚注、预注册先行、八门全过才算成功（基线锚以 HANDOFF §12 为准）、勿凭记忆断言文件状态、追加 HANDOFF 段必带防重复守卫、git 输出必加 --no-pager。
 ```
