@@ -1046,3 +1046,13 @@ README/README.zh-CN：无需调整（操作点 36.75 vs 终锚 36.70 差 −0.14
 ## 【v8.6.6】12A. 收官补遗：MIGRATION.md 雷区 11 执行记录
 §12.9 可选项经用户裁决「同意」并已执行：MIGRATION.md §6 增补第 11 条（本仓库根≠上游根；qr0n 式补丁必须仓库根 + git apply/am --directory=llama.cpp；rc=0≠已应用，须 -v + 前后哈希双验；引用认账 157/158/160），与本项目最终 commit 一并入库并推送 myfork。至此收官动作全部落账，项目进入维护模式稳态。
 <!-- ===== HANDOFF.md v8.6.6 增补段结束 ===== -->
+
+
+<!-- ===== HANDOFF.md v8.6.7 增补段（追加于 v8.6.6 之后；前文未动，只增不删）===== -->
+## 【v8.6.7】12B. 认账补录：P16 窗口末轮三条（改编 163-165）+ 代理环境注记
+- 编号勘误：以下三条在 P16 战役窗口末轮曾拟编 151-153，因未落库且 §12.5 已占用 151-162，落库时改编 163-165。
+- 163 git 交互式大输出（log/diff/show 全家族）必加 --no-pager：86 文件 diff --cached --stat 曾唤起 less 分页器，`:` 提示符两次被误判为"卡死"。MIGRATION.md 命令卡已内嵌该旗标，此处补记教训本体。
+- 164 追加式写 HANDOFF/README 的脚本必带防重复守卫（目标段标记已存在即跳过或 throw）：tools/ 归档脚本二次重跑曾产生双份 v8.6.4 段（后去重为单段）。
+- 165 修复/善后类 commit 的消息必须与被修 commit 区分，或直接 squash 合并；曾出现同消息双 commit（1bc17be+361fbf4，已 reset --soft 合并为 fcd8689）。
+- 环境注记：本机 GitHub SSH 经 hosts 映射型本地代理（github.com→127.0.0.1/::1）；push 报 `Connection closed by ::1 port 22` = 代理工具罢工，非 git/凭据问题；恢复代理后重推即可，本地 commit 零风险。
+<!-- ===== HANDOFF.md v8.6.7 增补段结束 ===== -->
