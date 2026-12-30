@@ -1,6 +1,6 @@
 # MIGRATION.md — llama.cpp 官方新版补丁迁移手册（key-sh fork 专用）
 
-> 版本：v1.1（2026-11-05 增补 §9 首条消息模板；初版 v1.0 2026-10-21，2026-10-21，基于 HANDOFF v8.6 时代，旧基座=上游 b10660 + qr0n fork）
+> 版本：v1.2（2026-12-30 勘误；v1.1 2026-11-05 增补 §9 首条消息模板；初版 v1.0 2026-10-21，基于 HANDOFF v8.6 时代，旧基座=上游 b10660 + qr0n fork）
 > 用途：升级到 llama.cpp 官方最新版时，把本 fork 全部补丁/源码编辑迁移过去。
 > 用法：新开窗口，把本手册全文 + 最新 HANDOFF.md 贴入，按 §1→§7 顺序执行；新窗口首条消息模板见 §9。
 > 说明：本文档中 ``` 均为 markdown 代码围栏（反引号×3）的替身，写入编辑器时全局替换回反引号围栏。
@@ -34,7 +34,7 @@ bash tools/verify-source.sh   # 证明 llama.cpp\ == 上游 b10660 + patches\，
 
 ### 1.3 旧基线锚定（迁移后对照组；全部数字须在迁移前最后一次确认）
 - golden 四哈希（g_hash_old_r.txt）：G1 ee213b33 / G2′ 373ec40b / G3a 47aeb7a7 / G3b 8772366b
-- 基线锚四档（GRAPH_FORCE=1，warm）：创作 36.75 / 贪心(MTP n3) 44.75 / 省电 41.94 / MoE 84.66
+- 基线锚四档（GRAPH_FORCE=1，warm）：创作 36.70（终锚，带 [36.0,37.2]；HANDOFF §12.3；v1.0 的 36.75 为收官前口径）/ 贪心(MTP n3) 44.75 / 省电 41.94 / MoE 84.66
 - KLD truth base 存在性检查（f32 KV / -fa off / ctx512 / chunks16 语料基座，data/kld_corpus.txt 已入库）
 
 ## 2. 上游版本评估（选定目标版本后、动手前）
@@ -68,7 +68,7 @@ tools\、data\kld_corpus.txt、bench\、HANDOFF.md、MIGRATION.md 本身。commi
 
 ### 批 2 · A 类 patches git am 重放（0001→0002→0005→0007→0008→0009）
 ```
-git -C D:\p100-llama-cpp am -3 --keep patches\0001-xxx.patch   # 逐个；-3 三方合并
+git -C D:\p100-llama-cpp am -3 --keep D:\p100-llama-cpp\patches\0001-xxx.patch   # 逐个；-3 三方合并
 git am --show-current-patch-diff   # 冲突时查看
 git am --abort                      # 失败退出
 ```
@@ -140,7 +140,7 @@ cmake --build D:\p100-llama-cpp\llama.cpp\build --config Release --parallel 36
 git -C D:\p100-llama-cpp --no-pager log --oneline
 git -C D:\p100-llama-cpp --no-pager log --stat > D:\temp\mig_commit_stat.txt
 :: 重放
-git -C D:\p100-llama-cpp am -3 --keep ..\patches\000X-xxx.patch
+git -C D:\p100-llama-cpp am -3 --keep D:\p100-llama-cpp\patches\000X-xxx.patch
 git -C D:\p100-llama-cpp am --abort
 git -C D:\p100-llama-cpp apply --check --3way <patch>   :: 预检
 :: 构建（重建前必 taskkill+ping 6）
