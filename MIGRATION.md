@@ -1,6 +1,6 @@
 # MIGRATION.md — llama.cpp 官方新版补丁迁移手册（key-sh fork 专用）
 
-> 版本：v1.3（〈日期〉按"新窗口能否精准执行"逐行复核修订，HANDOFF v8.6.13；v1.2 2026-12-30 勘误；v1.1 2026-11-05 增补 §9 首条消息模板；初版 v1.0 2026-10-21，基于 HANDOFF v8.6 时代，旧基座=上游 b10660 + qr0n fork）
+> 版本：v1.3（2026-12-31 按"新窗口能否精准执行"逐行复核修订，HANDOFF v8.6.13；v1.2 2026-12-30 勘误；v1.1 2026-11-05 增补 §9 首条消息模板；初版 v1.0 2026-10-21，基于 HANDOFF v8.6 时代，旧基座=上游 b10660 + qr0n fork）
 > 用途：升级到 llama.cpp 官方最新版时，把本 fork 全部补丁/源码编辑迁移过去。
 > 用法：新开窗口，把本手册全文 + 最新 HANDOFF.md 贴入，按 §1→§7 顺序执行；新窗口首条消息模板见 §9。
 > 说明：本文档中的 ``` 围栏即普通 Markdown 代码围栏，直接照抄。
@@ -49,7 +49,7 @@ git -C <官方新版目录> --no-pager diff --name-only b10660..<新版本tag> -
 ```
 三类结论：**文件被上游大改**=语义冲突高危（§3 批 3/4 处理）；**仅行号漂移**=git am -3 可自动；**文件已不存在**=上游重构，需语义迁移+重定位。
 
-### 2.2 Pascal 兼容性审查（逐项 grep 新版源码；PowerShell 执行——HANDOFF §8.4.2/认账 117：UTF-8 检索不用 findstr；宏名先 dump 再 grep，认账 147）
+### 2.2 Pascal 兼容性审查（逐项 grep 新版源码；PowerShell 执行——HANDOFF §9.8.3/认账 117：UTF-8 检索不用 findstr；宏名先 dump 再 grep，认账 147）
 ```
 $u='<官方新版目录>\ggml\src\ggml-cuda'
 Get-ChildItem $u -Recurse -Include *.cu,*.cuh,*.cpp,*.h | Select-String -Pattern 'dp4a','__hfma2','half2','bf16','nv_bfloat16','mma','async_copy','cluster' -SimpleMatch | Group-Object Filename | Sort-Object Count -Descending | Select-Object Count,Name
@@ -109,7 +109,7 @@ cmake --build D:\p100-llama-cpp\llama.cpp\build --config Release --parallel 36
 | 0 构建绿 | Release 全量编译 | exit=0 |
 | 1 身份链 | DLL 尺寸+mtime 新链；--version 不可判身份（认账 91/128） | 链条完整、四 DLL 齐 |
 | 2 内核级 | test-backend-ops test -b CUDA0 -o MUL_MAT,MUL_MAT_ID | 参考 1855 通过 0 失败 |
-| 3 golden 位级 | 主锚=双口径 9d1f91a6（创作）/81c353a5（贪心），256tok，§1.3 生成口径；OLD 臂（§0-6 封存件）与 NEW 臂同 session 现场成对生成（HANDOFF §7.3）；辅=G1/G2′/G3a/G3b 四哈希 | prompt_n=35 且 md5 位等=过。prompt_n≠35=模板/tokenizer 渲染漂移，跨基座位级不可比 → 位级门降为门 4 主判 + 单批 bisect，登记合法口径切换（认账 31）。prompt_n=35 而 md5 异 → 首散点分析（§9.3：单点分歧后汇合=合法 shape-effect 同族；持续漂移=可疑）+ 门 4 定性 + 单批 bisect |
+| 3 golden 位级 | 主锚=双口径 9d1f91a6（创作）/81c353a5（贪心），256tok，§1.3 生成口径；OLD 臂（§0-6 封存件）与 NEW 臂同 session 现场成对生成（HANDOFF §7.3）；辅=G1/G2′/G3a/G3b 四哈希 | prompt_n=35 且 md5 位等=过。prompt_n≠35=模板/tokenizer 渲染漂移，跨基座位级不可比 → 位级门降为门 4 主判 + 单批 bisect，登记合法口径切换（HANDOFF §2.3 回归门：算术改变的 MD5 变化须登记为合法口径切换）。prompt_n=35 而 md5 异 → 首散点分析（HANDOFF §9.3：单点分歧后汇合=合法 shape-effect 同族；持续漂移=可疑）+ 门 4 定性 + 单批 bisect |
 | 4 KLD 面板 | 16 分块对账（语料 data/kld_corpus.txt；truth25593.bin 2.03GB 在仓库根 data\，gitignore、不入 git，§1.3 查存在性）；数值敏感批次必修。truth 是旧构建产物：迁移后二进制先按同参考配置（f32 KV / -fa off / ctx512 / chunks16）重建 new-truth；old-truth 对 new-truth 的 KLD 量化上游自身漂移；默认配置对 new-truth 的比值=补丁位级判据（参照 HANDOFF §3.8 NEW 臂 Max KLD 0.000055 量级）。重建模板=commit de26e65/2ce560c 注记，脚本以 tools/README.md 为准 | 双臂比值，阈值沿用 HANDOFF §3.8；old→new truth 漂移量级作为门 3/门 5 的解读依据 |
 | 5 冷机 ABBA | A 臂=§0-6 封存的旧二进制整目录（独立目录启动，勿与 build\ 混放），B 臂=新构建。每臂：env 回显仅 GRAPH_FORCE（认账 94/P21）+ 对应档启动命令=HANDOFF §1.1 三档+MoE（或生产 bat，口径须与锚一致）+ 活性三件套 tasklist/netstat/health（认账 72）+ ping -n 121 冷却 + 新实例；单发差 <2% 不可判（认账 119） | 创作/贪心/省电/MoE 全部落带或漂移可解释（绝对值可漂，成对差为准） |
 | 6 稳定性 | #29466 二请求回归 + P2 门（parallel 2 双槽） | 零 assert 零崩 |
@@ -155,7 +155,7 @@ cmake --build D:\p100-llama-cpp\llama.cpp\build --config Release --parallel 36
 :: 验证
 cmd /c "D:\p100-llama-cpp\llama.cpp\build\bin\Release\test-backend-ops.exe test -b CUDA0 -o MUL_MAT,MUL_MAT_ID > D:\p100-mig\mig_tbo.log 2>&1"
 powershell -File D:\p100-llama-cpp\tools\golden.ps1 -Tag MIG   # 前置：对应档 server 已起、活性三件套过、env 回显仅 GRAPH_FORCE；脚本内路径先核对（tools/README.md 复用纪律①）
-:: 落账
+:: 落账（add -A 前先跑 git -C D:\p100-llama-cpp status --short 目检，防卷入意外文件——conns.log 先例，HANDOFF v8.6.9）
 git -C D:\p100-llama-cpp add -A
 git -C D:\p100-llama-cpp commit -m "mig-N: ..."
 git -C D:\p100-llama-cpp push myfork p100-gp100-fp32
