@@ -36,7 +36,8 @@ bash tools/verify-source.sh   # 证明 llama.cpp\ == 上游 b10660 + patches\，
 
 ### 1.3 旧基线锚定（迁移后对照组；全部数字须在迁移前最后一次确认）
 - 基线锚四档（GRAPH_FORCE=1，warm；HANDOFF §10.8/§12.3）：创作 36.70（终锚，带 [36.0,37.2]；v1.0 的 36.75 为收官前口径）/ 贪心(MTP n3) 44.75（噪声带 44.30-44.83）/ 省电 41.94 / MoE 84.66
-- golden 双口径位级锚（门 3 的主锚，HANDOFF §12.3/§12.8）：创作档（G:\ UD-Q8_K_XL，创作采样全参数）+256tok → 9d1f91a6；贪心档（I:\ MTP-Q8_0 + spec n3）+256tok → 81c353a5；均 prompt_n=35（本基座渲染）。生成口径=server 启动参数×脚本参数×提示词三元组（认账 151），迁移日先在 OLD 二进制上重放一次核实（现场重建法，HANDOFF §7.3；tools\golden.ps1，贪心=默认、创作=-Mode creative，256tok 走 -NPred、默认值以脚本为准，§9.4-4）。
+- golden 双口径位级锚（门 3 的主锚，HANDOFF §12.3/§12.8）：创作档（G:\ UD-Q8_K_XL，创作采样全参数）+256tok → 9d1f91a6；贪心档（I:\ MTP-Q8_0 + spec n3）+256tok → 81c353a5；均 prompt_n=35（本基座渲染）。生成口径=server 启动参数×脚本参数×提示词三元组（认账 151），迁移日先在 OLD 二进制上重放一次核实（现场重建法，HANDOFF §7.3；tools\golden.ps1，贪心=默认、创作=-Mode creative，256tok 走 -NPred、默认值以脚本为准，HANDOFF §9.4-4）。
+
 - golden 四哈希（tools/reference/g_hash_old_r.txt）：G1 ee213b33 / G2′ 373ec40b / G3a 47aeb7a7 / G3b 8772366b——旧 rig 口径，跨代只作软参考（HANDOFF §12.3，认账 74/151），不作绝对门。
 - KLD truth base 存在性检查（f32 KV / -fa off / ctx512 / chunks16 语料基座，data/kld_corpus.txt 已入库）
 
@@ -72,8 +73,8 @@ tools\、data\kld_corpus.txt、bench\、HANDOFF.md、MIGRATION.md 本身。commi
 ### 批 2 · A 类 patches git am 重放（0001→0002→0005→0007→0008→0009；0010 是否在 patches\ 且已应用，以 §1.1 log --stat / verify-source.sh 定夺——若在，按编号在 0009 后重放，批 4 的"0010+fp32 默认"以它为前提）
 ```
 git -C D:\p100-llama-cpp am -3 --keep --directory=llama.cpp D:\p100-llama-cpp\patches\0001-xxx.patch # 逐个；--directory 必带（雷区 11）；应用后 git -C D:\p100-llama-cpp --no-pager show --stat HEAD 与原补丁对账
-git am --show-current-patch-diff   # 冲突时查看
-git am --abort                      # 失败退出
+git -C D:\p100-llama-cpp am --show-current-patch-diff # 冲突时查看
+git -C D:\p100-llama-cpp am --abort # 失败退出
 ```
 动第一件前先看路径前缀：git -C D:\p100-llama-cpp apply --stat D:\p100-llama-cpp\patches\0001-xxx.patch —— a/ggml/src/... → 以上游根为基准，am 必带 --directory=llama.cpp；a/llama.cpp/ggml/... → 已含前缀，不带。
 冲突规则：先 @@ 普查或 git apply --reject（认账 54：同文件首败即中止后续 hunk 检测，勿信"只有 1 hunk 失败"）；语义冲突（上下文行变义）不得机械强合，转批 4 手工流程。**0011/0012 不迁移**（参考未应用；0012 已在 main 分支由 PR #1 处理）。
@@ -96,7 +97,7 @@ git am --abort                      # 失败退出
 
 ```
 cmd /c "taskkill /f /im llama-server.exe & ping -n 6 127.0.0.1 >nul"   # 重建前必做（LNK1104 写锁）
-cmake -S D:\p100-llama-cpp\llama.cpp -B D:\p100-llama-cpp\llama.cpp\build -G "<cmake_flags.txt 的 CMAKE_GENERATOR 值>" -A <CMAKE_GENERATOR_PLATFORM 值；缓存无此项则省略整个 -A> -D<GGML_*/LLAMA_*/CMAKE_CUDA* 旗标逐个回填>   # 新基座首次构建必做；先删旧 build\（旧缓存指向旧树结构；旗标 dump 已在 §1.1 做）
+cmake -S D:\p100-llama-cpp\llama.cpp -B D:\p100-llama-cpp\llama.cpp\build -G "<cmake_flags.txt 的 CMAKE_GENERATOR 值>" -A <CMAKE_GENERATOR_PLATFORM 值；缓存无此项则省略整个 -A> -D<GGML_*/LLAMA_*/CMAKE_CUDA* 旗标逐个回填>   # 新基座首次构建必做；先删旧 build\（须在 §0-6 封存之后；旧缓存指向旧树结构；旗标 dump 已在 §1.1 做）
 cmake --build D:\p100-llama-cpp\llama.cpp\build --config Release --parallel 36
 ```
 - CUDA 12.x + sm_60；LLAMA_UI_GZIP 警告无害；箭头行≠写入（认账 125：增量检查可被污染 mtime 短路，可疑时先删再链）。
@@ -113,7 +114,7 @@ cmake --build D:\p100-llama-cpp\llama.cpp\build --config Release --parallel 36
 | 4 KLD 面板 | 16 分块对账（语料 data/kld_corpus.txt；truth25593.bin 2.03GB 在仓库根 data\，gitignore、不入 git，§1.3 查存在性）；数值敏感批次必修。truth 是旧构建产物：迁移后二进制先按同参考配置（f32 KV / -fa off / ctx512 / chunks16）重建 new-truth；old-truth 对 new-truth 的 KLD 量化上游自身漂移；默认配置对 new-truth 的比值=补丁位级判据（参照 HANDOFF §3.8 NEW 臂 Max KLD 0.000055 量级）。重建模板=commit de26e65/2ce560c 注记，脚本以 tools/README.md 为准 | 双臂比值，阈值沿用 HANDOFF §3.8；old→new truth 漂移量级作为门 3/门 5 的解读依据 |
 | 5 冷机 ABBA | A 臂=§0-6 封存的旧二进制整目录（独立目录启动，勿与 build\ 混放），B 臂=新构建。每臂：env 回显仅 GRAPH_FORCE（认账 94/P21）+ 对应档启动命令=HANDOFF §1.1 三档+MoE（或生产 bat，口径须与锚一致）+ 活性三件套 tasklist/netstat/health（认账 72）+ ping -n 121 冷却 + 新实例；单发差 <2% 不可判（认账 119） | 创作/贪心/省电/MoE 全部落带或漂移可解释（绝对值可漂，成对差为准） |
 | 6 稳定性 | #29466 二请求回归 + P2 门（parallel 2 双槽） | 零 assert 零崩 |
-| 7 功能活性 | GRAPH_FORCE=1 vs 0 成对速度差（≈+15%）；env 回显七件套 | 活性实证（速度差=唯一 oracle，计数器作废） |
+| 7 功能活性 | GRAPH_FORCE=1 vs 0 成对速度差（≈+15%）；env 回显仅 GRAPH_FORCE（七件套其余六项不得在位，认账 94/P21） | 活性实证（速度差=唯一 oracle，计数器作废） |
 失败处理：落带外→单批 bisect（每批一 commit 的意义所在）→ 命中批内逐 hunk 复审 → 修复后重走门 0-7。
 
 ## 6. 已知迁移雷区（预注册，逐条核对）
